@@ -1,28 +1,29 @@
-const CACHE_NAME = 'ai-manager-v1';
+const CACHE_NAME = 'ai-manager-v2';
+
 const ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/icon-192.png',
-  '/icon-512.png'
+  '/LIST_AI/',
+  '/LIST_AI/index.html',
+  '/LIST_AI/manifest.json',
+  '/LIST_AI/icon-192.png',
+  '/LIST_AI/icon-512.png'
 ];
 
 // Install
 self.addEventListener('install', e => {
+  self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
   );
 });
 
 // Activate
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => 
+    caches.keys().then(keys =>
       Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    )
   );
+  self.clients.claim();
 });
 
 // Fetch
