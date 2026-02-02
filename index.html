@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="description" content="Quản lý link AI yêu thích">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AI Manager">
+    
+    <title>AI Manager</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --link-color: #4f46e5;
+            --border: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background: var(--card-bg);
+            padding: 0.6rem 0.8rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        h1 { font-size: 1.1rem; font-weight: 700; }
+
+        .actions { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+
+        button {
+            padding: 0.45rem 0.65rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            background: var(--card-bg);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+
+        button:active { transform: scale(0.96); }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-danger { color: var(--danger); border-color: #fee2e2; background: #fef2f2; }
+        .btn-warning { color: var(--warning); border-color: #fef3c7; background: #fffbeb; }
+        .btn-active { background: var(--primary) !important; color: #fff !important; border-color: var(--primary) !important; }
+        .btn-danger-active { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
+
+        main {
+            flex: 1;
+            padding: 0.75rem;
+            overflow-x: auto;
+            overflow-y: hidden;
+            display: flex;
+            gap: 0.75rem;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .column {
+            background: var(--card-bg);
+            min-width: 280px;
+            max-width: 320px;
+            border-radius: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            max-height: 100%;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            scroll-snap-align: start;
+            flex-shrink: 0;
+        }
+
+        .column-header {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f9fafb;
+            border-radius: 0.75rem 0.75rem 0 0;
+        }
+
+        .column-title { font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .badge { font-size: 0.7rem; color: #6b7280; background: #e5e7eb; padding: 0.15rem 0.5rem; border-radius: 1rem; }
+
+        .model-list {
+            padding: 0.6rem;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .ai-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.45rem 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.15s;
+        }
+
+        .ai-card:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        .ai-card.selected { border-color: var(--danger); background: #fef2f2; }
+        .ai-card.edit-mode { cursor: pointer; border-color: var(--warning); background: #fffbeb; }
+
+        .ai-checkbox { width: 16px; height: 16px; accent-color: var(--danger); flex-shrink: 0; }
+
+        .ai-link {
+            font-weight: 600;
+            color: var(--link-color);
+            text-decoration: none;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.85rem;
+        }
+
+        .ai-link:hover { text-decoration: underline; }
+        .ai-link.no-click { pointer-events: none; }
+
+        .column-footer {
+            padding: 0.6rem;
+            border-top: 1px solid var(--border);
+            background: #f9fafb;
+            border-radius: 0 0 0.75rem 0.75rem;
+        }
+
+        .btn-add { width: 100%; justify-content: center; padding: 0.5rem; }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            padding: 1rem;
+        }
+
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+
+        .modal {
+            background: #fff;
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            width: 100%;
+            max-width: 340px;
+            transform: scale(0.9);
+            transition: transform 0.2s;
+        }
+
+        .modal-overlay.active .modal { transform: scale(1); }
+        .modal h2 { margin-bottom: 1rem; font-size: 1rem; }
+
+        .form-group { margin-bottom: 0.75rem; }
+        .form-group label { display: block; margin-bottom: 0.3rem; font-size: 0.8rem; font-weight: 500; }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            font-size: 0.95rem;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .color-options { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+        .color-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        .color-btn:hover { transform: scale(1.1); }
+        .color-btn.active { border-color: var(--text); }
+
+        .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(1rem);
+            background: var(--success);
+            color: #fff;
+            padding: 0.6rem 1.2rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 200;
+        }
+
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        .mode-indicator {
+            position: fixed;
+            top: 3.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: #fff;
+            padding: 0.4rem 0.9rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            z-index: 50;
+            display: none;
+        }
+
+        .mode-indicator.delete-mode { background: var(--danger); }
+        .mode-indicator.show { display: block; }
+
+        .delete-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #fff;
+            padding: 0.75rem;
+            border-top: 1px solid var(--border);
+            display: none;
+            justify-content: center;
+            gap: 0.6rem;
+            z-index: 50;
+        }
+
+        .delete-footer.show { display: flex; }
+        .empty-state { text-align: center; padding: 1.5rem 1rem; color: #9ca3af; font-size: 0.8rem; }
+        .hidden { display: none; }
+
+        @media (max-width: 640px) {
+            .column { min-width: calc(100vw - 1.5rem); max-width: calc(100vw - 1.5rem); }
+            h1 { font-size: 1rem; }
+            .btn-text { display: none; }
+        }
+
+        @media (min-width: 641px) {
+            .btn-icon-only { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🤖 AI Manager</h1>
+        <div class="actions">
+            <input type="file" id="importFile" class="hidden" accept=".json">
+            <button onclick="document.getElementById('importFile').click()">
+                <span class="btn-icon-only">📥</span><span class="btn-text">📥 Nhập</span>
+            </button>
+            <button onclick="exportData()">
+                <span class="btn-icon-only">📤</span><span class="btn-text">📤 Xuất</span>
+            </button>
+            <button id="btnEdit" class="btn-warning" onclick="toggleEditMode()">
+                <span class="btn-icon-only">✏️</span><span class="btn-text">✏️ Sửa</span>
+            </button>
+            <button id="btnDelete" class="btn-danger" onclick="toggleDeleteMode()">
+                <span class="btn-icon-only">🗑️</span><span class="btn-text">🗑️ Xóa</span>
+            </button>
+            <button onclick="openColorModal()">
+                <span class="btn-icon-only">🎨</span><span class="btn-text">🎨 Màu</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="mode-indicator" id="modeIndicator"></div>
+    <main id="board"></main>
+
+    <div class="delete-footer" id="deleteFooter">
+        <button onclick="toggleDeleteMode()">Hủy</button>
+        <button class="btn-danger" onclick="deleteSelected()">🗑️ Xóa (<span id="selectedCount">0</span>)</button>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h2 id="modalTitle">Thêm AI</h2>
+            <form id="aiForm">
+                <input type="hidden" id="editId">
+                <input type="hidden" id="originalCatId">
+                <div class="form-group">
+                    <label>Tên AI</label>
+                    <input type="text" id="modelName" required placeholder="Ví dụ: Midjourney">
+                </div>
+                <div class="form-group">
+                    <label>Link URL</label>
+                    <input type="url" id="modelUrl" required placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label>Danh mục</label>
+                    <select id="categorySelect"></select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="colorModal">
+        <div class="modal">
+            <h2>🎨 Màu chữ link</h2>
+            <div class="form-group">
+                <label>Chọn màu</label>
+                <div class="color-options" id="colorOptions"></div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" onclick="closeColorModal()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const STORAGE_KEY = 'ai_manager_v2';
+        const COLOR_KEY = 'ai_link_color';
+        
+        const COLORS = [
+            '#4f46e5', '#7c3aed', '#db2777', '#dc2626', 
+            '#ea580c', '#ca8a04', '#16a34a', '#0891b2',
+            '#2563eb', '#1f2937', '#6b7280'
+        ];
+
+        const defaultData = [
+            {
+                id: 'cat_1', title: 'ẢNH',
+                items: [
+                    { id: 'ai_1', name: 'Midjourney', url: 'https://www.midjourney.com' },
+                    { id: 'ai_2', name: 'DALL-E', url: 'https://openai.com/dall-e-3' },
+                    { id: 'ai_3', name: 'Leonardo AI', url: 'https://leonardo.ai' },
+                    { id: 'ai_4', name: 'Stable Diffusion', url: 'https://stability.ai' }
+                ]
+            },
+            {
+                id: 'cat_2', title: 'VIDEO',
+                items: [
+                    { id: 'ai_5', name: 'Runway', url: 'https://runwayml.com' },
+                    { id: 'ai_6', name: 'Pika', url: 'https://pika.art' },
+                    { id: 'ai_7', name: 'HeyGen', url: 'https://heygen.com' },
+                    { id: 'ai_8', name: 'Synthesia', url: 'https://synthesia.io' }
+                ]
+            },
+            {
+                id: 'cat_3', title: 'CODE',
+                items: [
+                    { id: 'ai_9', name: 'GitHub Copilot', url: 'https://github.com/features/copilot' },
+                    { id: 'ai_10', name: 'Cursor', url: 'https://cursor.sh' },
+                    { id: 'ai_11', name: 'Replit', url: 'https://replit.com' },
+                    { id: 'ai_12', name: 'Tabnine', url: 'https://tabnine.com' }
+                ]
+            }
+        ];
+
+        let editMode = false, deleteMode = false;
+        let appData = loadData();
+        let saveTimeout;
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) return JSON.parse(saved);
+            } catch(e) {}
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveData() {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            }, 100);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 1800);
+        }
+
+        function loadColor() {
+            const c = localStorage.getItem(COLOR_KEY) || '#4f46e5';
+            document.documentElement.style.setProperty('--link-color', c);
+            return c;
+        }
+
+        function setColor(c) {
+            localStorage.setItem(COLOR_KEY, c);
+            document.documentElement.style.setProperty('--link-color', c);
+            renderColorOptions();
+            showToast('🎨 Đã đổi màu!');
+        }
+
+        function renderColorOptions() {
+            const current = localStorage.getItem(COLOR_KEY) || '#4f46e5';
+            document.getElementById('colorOptions').innerHTML = COLORS.map(c => 
+                `<div class="color-btn ${c === current ? 'active' : ''}" style="background:${c}" onclick="setColor('${c}')"></div>`
+            ).join('');
+        }
+
+        function openColorModal() {
+            renderColorOptions();
+            document.getElementById('colorModal').classList.add('active');
+        }
+
+        function closeColorModal() {
+            document.getElementById('colorModal').classList.remove('active');
+        }
+
+        function toggleEditMode() {
+            if (deleteMode) toggleDeleteMode();
+            editMode = !editMode;
+            document.getElementById('btnEdit').classList.toggle('btn-active', editMode);
+            const ind = document.getElementById('modeIndicator');
+            ind.textContent = '✏️ Click vào AI để sửa';
+            ind.classList.remove('delete-mode');
+            ind.classList.toggle('show', editMode);
+            render();
+        }
+
+        function toggleDeleteMode() {
+            if (editMode) toggleEditMode();
+            deleteMode = !deleteMode;
+            document.getElementById('btnDelete').classList.toggle('btn-danger-active', deleteMode);
+            document.getElementById('deleteFooter').classList.toggle('show', deleteMode);
+            const ind = document.getElementById('modeIndicator');
+            ind.textContent = '🗑️ Tick chọn AI cần xóa';
+            ind.classList.add('delete-mode');
+            ind.classList.toggle('show', deleteMode);
+            render();
+        }
+
+        function updateCount() {
+            document.getElementById('selectedCount').textContent = 
+                document.querySelectorAll('.ai-checkbox:checked').length;
+        }
+
+        function render() {
+            const board = document.getElementById('board');
+            const frag = document.createDocumentFragment();
+
+            appData.forEach(cat => {
+                const col = document.createElement('div');
+                col.className = 'column';
+
+                let items = '';
+                if (!cat.items.length) {
+                    items = '<div class="empty-state">Chưa có AI nào</div>';
+                } else {
+                    items = cat.items.map(it => `
+                        <div class="ai-card ${editMode ? 'edit-mode' : ''}" 
+                             ${editMode ? `onclick="openEditModal('${cat.id}','${it.id}')"` : ''}>
+                            ${deleteMode ? `<input type="checkbox" class="ai-checkbox" data-id="${it.id}" data-cat="${cat.id}">` : ''}
+                            <a href="${it.url}" target="_blank" class="ai-link ${editMode || deleteMode ? 'no-click' : ''}"
+                               ${editMode || deleteMode ? 'onclick="event.preventDefault()"' : ''}>${it.name}</a>
+                        </div>
+                    `).join('');
+                }
+
+                col.innerHTML = `
+                    <div class="column-header">
+                        <span class="column-title">${cat.title}</span>
+                        <span class="badge">${cat.items.length}</span>
+                    </div>
+                    <div class="model-list">${items}</div>
+                    <div class="column-footer">
+                        <button class="btn-primary btn-add" onclick="openAddModal('${cat.id}')">➕ Thêm AI</button>
+                    </div>
+                `;
+                frag.appendChild(col);
+            });
+
+            board.innerHTML = '';
+            board.appendChild(frag);
+
+            if (deleteMode) {
+                document.querySelectorAll('.ai-checkbox').forEach(cb => {
+                    cb.onchange = function() {
+                        this.closest('.ai-card').classList.toggle('selected', this.checked);
+                        updateCount();
+                    };
+                });
+            }
+        }
+
+        function deleteSelected() {
+            const checked = document.querySelectorAll('.ai-checkbox:checked');
+            if (!checked.length) return showToast('⚠️ Chưa chọn AI!');
+            if (!confirm(`Xóa ${checked.length} AI?`)) return;
+
+            checked.forEach(cb => {
+                const cat = appData.find(c => c.id === cb.dataset.cat);
+                if (cat) cat.items = cat.items.filter(i => i.id !== cb.dataset.id);
+            });
+
+            saveData();
+            showToast('🗑️ Đã xóa!');
+            toggleDeleteMode();
+        }
+
+        function populateSelect(catId) {
+            document.getElementById('categorySelect').innerHTML = appData.map(c => 
+                `<option value="${c.id}" ${c.id === catId ? 'selected' : ''}>${c.title}</option>`
+            ).join('');
+        }
+
+        function openAddModal(catId) {
+            if (editMode) toggleEditMode();
+            if (deleteMode) toggleDeleteMode();
+            document.getElementById('modalTitle').textContent = 'Thêm AI';
+            document.getElementById('editId').value = '';
+            document.getElementById('originalCatId').value = catId;
+            document.getElementById('modelName').value = '';
+            document.getElementById('modelUrl').value = '';
+            populateSelect(catId);
+            document.getElementById('modal').classList.add('active');
+            setTimeout(() => document.getElementById('modelName').focus(), 100);
+        }
+
+        function openEditModal(catId, itemId) {
+            const cat = appData.find(c => c.id === catId);
+            const item = cat?.items.find(i => i.id === itemId);
+            if (!item) return;
+            document.getElementById('modalTitle').textContent = 'Sửa AI';
+            document.getElementById('editId').value = itemId;
+            document.getElementById('originalCatId').value = catId;
+            document.getElementById('modelName').value = item.name;
+            document.getElementById('modelUrl').value = item.url;
+            populateSelect(catId);
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        document.getElementById('aiForm').onsubmit = function(e) {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const origCat = document.getElementById('originalCatId').value;
+            const newCat = document.getElementById('categorySelect').value;
+            const name = document.getElementById('modelName').value.trim();
+            const url = document.getElementById('modelUrl').value.trim();
+
+            if (id) {
+                const oCat = appData.find(c => c.id === origCat);
+                const idx = oCat.items.findIndex(i => i.id === id);
+                if (origCat !== newCat) {
+                    const [moved] = oCat.items.splice(idx, 1);
+                    moved.name = name; moved.url = url;
+                    appData.find(c => c.id === newCat).items.push(moved);
+                } else {
+                    oCat.items[idx].name = name;
+                    oCat.items[idx].url = url;
+                }
+            } else {
+                appData.find(c => c.id === newCat).items.push({
+                    id: 'ai_' + Date.now(), name, url
+                });
+            }
+
+            saveData();
+            showToast('💾 Đã lưu!');
+            closeModal();
+            if (editMode) toggleEditMode();
+            render();
+        };
+
+        function exportData() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `ai-manager-${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            showToast('📤 Đã xuất!');
+        }
+
+        document.getElementById('importFile').onchange = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (Array.isArray(data) && data[0]?.items) {
+                        appData = data;
+                        saveData();
+                        render();
+                        showToast('📥 Nhập thành công!');
+                    } else alert('File không hợp lệ!');
+                } catch(err) { alert('Lỗi: ' + err.message); }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        };
+
+        // Events
+        document.getElementById('modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+        document.getElementById('colorModal').onclick = e => { if (e.target.id === 'colorModal') closeColorModal(); };
+        document.onkeydown = e => { if (e.key === 'Escape') { closeModal(); closeColorModal(); } };
+
+        // PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+
+        // Init
+        loadColor();
+        render();
+    </script>
+</body>
+</html>
